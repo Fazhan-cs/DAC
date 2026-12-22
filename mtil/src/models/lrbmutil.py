@@ -19,9 +19,9 @@ def load_lora_weights(lora_paths):
             for proj_type in layer_data:
                 if 'w_lora_B' in layer_data[proj_type]:
                     loaded_B = layer_data[proj_type]['w_lora_B'].detach()
-                    if 'num' in layer_data:
-                        num = layer_data['num']
-                        _, topk_indices = torch.topk(num, 4)
+                    if 'num' in layer_data[proj_type]:
+                        num = layer_data[proj_type]['num']
+                        _, topk_indices = torch.topk(num, 8)
                         topk_mask = torch.zeros(loaded_B.size(1), dtype=torch.bool)
                         topk_mask[topk_indices] = True
                         loaded_B = loaded_B[:,topk_mask]
@@ -59,13 +59,13 @@ def compute_orthogonal_loss(model, loaded_lora_Bs):
 
             current_B = current_module.w_lora_B  
             rank_activation_counts = current_module.rank_activation_counts
-            _, topk_indices = torch.topk(rank_activation_counts, 4)
+            _, topk_indices = torch.topk(rank_activation_counts, 8)
             topk_mask = torch.zeros_like(rank_activation_counts, dtype=torch.bool)
             topk_mask[topk_indices] = True
             current_B_active = current_B[:,topk_mask]
 
             loaded_B = loaded_B.to(device=current_B_active.device, dtype=current_B_active.dtype)
-            loss_value = torch.abs(torch.mm(current_B_active.T, loaded_B)).sum()
+            loss_value = torch.abs(torch.mm(current_B_active.T, loaded_B)).mean()
             
             orthogonal_loss += loss_value
             valid_pairs_count += 1 
